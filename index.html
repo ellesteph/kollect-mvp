@@ -1,146 +1,231 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Kollect MVP - Interactive</title>
-  <script src="https://checkout.flutterwave.com/v3.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <style>
-    body { font-family: Arial; background:#f0f4f8; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; }
-    #main-container { background:white; padding:30px 40px; border-radius:15px; box-shadow:0 6px 20px rgba(0,0,0,0.1); display:flex; flex-direction:column; align-items:center; width:420px; }
-    #logo { width:150px; margin-bottom:25px; transition:transform 0.3s; }
-    #logo:hover { transform:scale(1.05); }
-    h2 { color:#2d3748; margin-bottom:15px; }
-    input[type=number], select, input[type=text] { padding:12px; font-size:16px; width:100%; border-radius:8px; border:1px solid #cbd5e0; margin-bottom:12px; box-sizing:border-box; }
-    button { padding:12px 20px; background-color:#4CAF50; color:white; border:none; font-size:16px; cursor:pointer; border-radius:8px; margin-top:5px; width:100%; transition:0.3s; }
-    button:hover { background-color:#45a049; }
-    #wallet { font-weight:bold; color:#2b6cb0; }
-    #status { margin-top:15px; padding:12px; background:#e2e8f0; border-radius:8px; width:100%; text-align:center; min-height:60px; transition:all 0.3s; }
-    #qrcode { margin-top:15px; }
-    .section-title { margin-top:20px; font-weight:bold; color:#2d3748; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kollect MVP - Interactive Test</title>
+
+<!-- QR Code -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; margin:0; padding:0; font-family:'Roboto', sans-serif;}
+body { background:#fff; min-height:100vh; color:#000;}
+header { display:flex; justify-content:space-between; align-items:center; padding:15px 40px; background:#000; color:white;}
+header img { width:120px; }
+nav a { color:white; margin-left:20px; text-decoration:none; font-weight:600; transition:0.3s; }
+nav a:hover { color:#777; cursor:pointer; }
+
+/* Hero */
+.hero { text-align:center; padding:80px 20px; background:#f0f0f0;}
+.hero h1 { font-size:2.5rem; margin-bottom:15px; }
+.hero p { font-size:1.2rem; margin-bottom:25px; }
+.hero button { background:#000; color:white; border:none; padding:15px 30px; font-size:1.1rem; border-radius:8px; cursor:pointer; transition:0.3s; }
+.hero button:hover { background:#333; }
+
+/* Sections */
+section { max-width:900px; margin:40px auto; padding:0 20px; }
+h2.section-title { text-align:center; font-size:1.8rem; margin-bottom:20px; }
+
+/* Cards */
+.card { background:#f9f9f9; border-radius:12px; padding:25px; box-shadow:0 6px 15px rgba(0,0,0,0.1); margin-bottom:30px; transition:0.3s; cursor:pointer; }
+.card:hover { box-shadow:0 8px 20px rgba(0,0,0,0.2); }
+
+input, select, button { width:100%; padding:12px; margin-bottom:15px; border-radius:8px; border:1px solid #ccc; font-size:1rem;}
+button { background:#000; color:white; cursor:pointer; }
+button:hover { background:#333; }
+
+/* Modal */
+.modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); display:flex; justify-content:center; align-items:center; z-index:999; }
+.modal-content { background:white; padding:30px; border-radius:12px; text-align:center; width:300px; color:#000; }
+.modal-content button { margin:10px; }
+
+/* Status */
+#status { max-width:900px; margin:20px auto; padding:15px; background:#000; color:white; border-radius:8px; text-align:center; }
+
+/* Footer */
+footer { background:#000; color:white; text-align:center; padding:20px 10px; margin-top:50px; }
+
+@media(max-width:768px){ .hero h1{font-size:2rem;} .hero p{font-size:1rem;} }
+</style>
 </head>
 <body>
 
-<div id="main-container">
-
-  <!-- Kollect Logo -->
-  <img id="logo" src="kollect-logo.png" alt="Kollect Logo">
-
-  <h2>Kollect Virtual POS & Wallet</h2>
-
-  <!-- Wallet Display -->
-  <h3>Wallet Balance: <span id="wallet-currency">₦</span><span id="wallet">0.00</span></h3>
-
-  <!-- Fund Wallet Section -->
-  <p class="section-title">💰 Fund Your Wallet</p>
-  <input type="number" id="fund-amount" placeholder="Amount to fund" />
-  <select id="fund-currency">
-    <option value="NGN" selected>Naira (₦)</option>
-    <option value="GHS">Cedi (GH₵)</option>
-    <option value="RWF">Rwandan Franc (R₣)</option>
-  </select>
-  <button onclick="fundWallet()">Fund Wallet</button>
-
-  <!-- Virtual POS Section -->
-  <p class="section-title">💳 Virtual POS Payment</p>
-  <input type="number" id="pos-amount" placeholder="Amount to charge" />
-  <select id="pos-currency">
-    <option value="NGN" selected>Naira (₦)</option>
-    <option value="GHS">Cedi (GH₵)</option>
-    <option value="RWF">Rwandan Franc (R₣)</option>
-  </select>
-  <input type="text" id="item" placeholder="Item / Description (optional)" />
-  <button onclick="makePayment()">Charge Card / Bank / USSD</button>
-
-  <!-- Payment Link Section -->
-  <p class="section-title">🔗 Generate Payment Link / QR</p>
-  <button onclick="generatePaymentLink()">Generate Payment Link & QR</button>
-  <div id="qrcode"></div>
-
-  <!-- Withdraw -->
-  <p class="section-title">🏧 Withdraw From Wallet</p>
-  <button onclick="withdrawFromWallet()">Withdraw to Bank</button>
-
-  <!-- Status -->
-  <div id="status"></div>
-
+<!-- Account Type Modal -->
+<div id="account-modal" class="modal">
+  <div class="modal-content">
+    <h2>Welcome to Kollect</h2>
+    <p>Select Account Type:</p>
+    <button onclick="createAccount('Individual')">Individual</button>
+    <button onclick="createAccount('Business Owner')">Business Owner</button>
+  </div>
 </div>
 
+<!-- Header -->
+<header>
+  <img src="kollect-logo.png" alt="Kollect Logo">
+  <nav>
+    <a onclick="scrollToSection('wallet-section')">Wallet</a>
+    <a onclick="scrollToSection('pos-section')">Virtual POS</a>
+    <a onclick="scrollToSection('payment-section')">Payment Link</a>
+    <a onclick="scrollToSection('withdraw-section')">Withdraw</a>
+    <a onclick="scrollToSection('dashboard-section')">Dashboard</a>
+  </nav>
+</header>
+
+<!-- Hero -->
+<div class="hero">
+  <h1>Kollect – Africa’s Virtual POS & Wallet</h1>
+  <p>Interactive MVP to simulate wallet, POS, and payments</p>
+  <button onclick="scrollToSection('wallet-section')">Try MVP</button>
+</div>
+
+<!-- Wallet Section -->
+<section id="wallet-section">
+  <h2 class="section-title">💰 Your Wallet</h2>
+  <div class="card">
+    <div id="wallet-balance">₦0.00</div>
+    <input type="number" id="fund-amount" placeholder="Amount to fund">
+    <select id="fund-currency">
+      <option value="NGN" selected>Naira (₦)</option>
+      <option value="GHS">Cedi (GH₵)</option>
+      <option value="RWF">Rwandan Franc (R₣)</option>
+    </select>
+    <button onclick="fundWallet()">Fund Wallet (Simulated)</button>
+  </div>
+</section>
+
+<!-- Virtual POS Section -->
+<section id="pos-section">
+  <h2 class="section-title">💳 Virtual POS Payment</h2>
+  <div class="card">
+    <input type="number" id="pos-amount" placeholder="Amount to charge">
+    <select id="pos-currency">
+      <option value="NGN" selected>Naira (₦)</option>
+      <option value="GHS">Cedi (GH₵)</option>
+      <option value="RWF">Rwandan Franc (R₣)</option>
+    </select>
+    <input type="text" id="item" placeholder="Item / Description">
+    <button onclick="simulatePOS()">Simulate Payment</button>
+  </div>
+</section>
+
+<!-- Payment Link & QR -->
+<section id="payment-section">
+  <h2 class="section-title">🔗 Payment Link & QR Code</h2>
+  <div class="card">
+    <button onclick="generatePaymentLink()">Generate Payment Link & QR</button>
+    <div id="qrcode" style="margin-top:15px;"></div>
+  </div>
+</section>
+
+<!-- Withdraw Section -->
+<section id="withdraw-section">
+  <h2 class="section-title">🏧 Withdraw</h2>
+  <div class="card">
+    <button onclick="withdrawFromWallet()">Withdraw from Wallet</button>
+  </div>
+</section>
+
+<!-- Dashboard Section -->
+<section id="dashboard-section">
+  <h2 class="section-title">📊 Transaction Dashboard</h2>
+  <div class="card">
+    <ul id="transaction-history"></ul>
+  </div>
+</section>
+
+<!-- Status -->
+<div id="status">Status messages appear here...</div>
+
+<!-- Footer -->
+<footer>
+  <p>Kollect © 2026 – Interactive MVP</p>
+  <p>Contact: info@kollect.com | Socials: @kollect</p>
+</footer>
+
 <script>
-  // Wallet
-  let walletBalance = 0;
-  let walletCurrency = "NGN";
-  const conversionRates = { NGN:1, GHS:0.014, RWF:2.5 };
+let walletBalance = 0;
+let walletCurrency = "NGN";
+let transactions = [];
+let accountType = "";
 
-  function updateWalletDisplay() {
-    const symbol = walletCurrency === "NGN" ? "₦" : walletCurrency==="GHS" ? "GH₵" : "R₣";
-    document.getElementById("wallet-currency").innerText = symbol;
-    document.getElementById("wallet").innerText = walletBalance.toFixed(2);
-  }
+const conversionRates = { NGN:1, GHS:0.014, RWF:2.5 };
 
-  function fundWallet() {
-    let amount = parseFloat(document.getElementById("fund-amount").value);
-    if(!amount || amount <=0) { alert("Enter a valid amount"); return; }
-    walletCurrency = document.getElementById("fund-currency").value;
-    const converted = amount * conversionRates[walletCurrency];
-    walletBalance += converted;
-    updateWalletDisplay();
-    document.getElementById("status").innerHTML = `✅ Wallet funded with ${walletCurrency} ${converted.toFixed(2)}`;
-  }
+function scrollToSection(id){
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+}
 
-  function depositToWallet(amount, currency) {
-    walletCurrency = currency;
-    const convertedAmount = amount * conversionRates[currency];
-    walletBalance += convertedAmount;
-    updateWalletDisplay();
-    document.getElementById("status").innerHTML = `✅ Money added to wallet (${currency})`;
-  }
+function createAccount(type){
+  accountType = type;
+  document.getElementById('account-modal').style.display = 'none';
+  document.getElementById('status').innerText = `✅ ${type} account created! Welcome!`;
+}
 
-  function withdrawFromWallet() {
-    if(walletBalance <= 0){ alert("Wallet empty!"); return; }
-    let withdrawAmount = prompt(`Enter amount to withdraw in ${walletCurrency}:`, walletBalance);
-    withdrawAmount = parseFloat(withdrawAmount);
-    if(!withdrawAmount || withdrawAmount <=0 || withdrawAmount > walletBalance){ alert("Invalid amount."); return; }
-    walletBalance -= withdrawAmount;
-    updateWalletDisplay();
-    document.getElementById("status").innerHTML = `💸 ${withdrawAmount} ${walletCurrency} withdrawn to bank!`;
-  }
+function updateWalletDisplay(){
+  const symbol = walletCurrency === "NGN" ? "₦" : walletCurrency==="GHS" ? "GH₵" : "R₣";
+  document.getElementById("wallet-balance").innerText = symbol + walletBalance.toFixed(2);
+}
 
-  function makePayment() {
-    let amount = parseFloat(document.getElementById("pos-amount").value);
-    if(!amount || amount <= 0) { alert("Enter a valid amount"); return; }
-    const currency = document.getElementById("pos-currency").value;
+function addTransaction(type, amount, currency, desc){
+  transactions.push({type, amount, currency, desc, date:new Date().toLocaleString()});
+  renderTransactions();
+}
 
-    FlutterwaveCheckout({
-      public_key: "FLWPUBK-005ee3c126a79286e3d25ba753637e43-X", // Your Flutterwave public key
-      tx_ref: "kollect-" + Date.now(),
-      amount: amount,
-      currency: "NGN",
-      payment_options: "card, banktransfer, ussd",
-      customer: { email:"test@kollect.com", name:"Kollect User" },
-      callback: function(data){
-        document.getElementById("status").innerHTML = `
-          ✅ Payment Success! Amount: ₦${data.amount} 
-          <button onclick="depositToWallet(${data.amount},'${currency}')">Deposit to Wallet (${currency})</button>
-        `;
-        console.log(data);
-      },
-      customizations: { title:"Kollect Payment", description:"Virtual POS Payment" }
-    });
-  }
+function renderTransactions(){
+  const ul = document.getElementById("transaction-history");
+  ul.innerHTML = "";
+  transactions.slice().reverse().forEach(tx=>{
+    const li = document.createElement("li");
+    li.innerText = `${tx.date} - [${tx.type}] ${tx.currency} ${tx.amount.toFixed(2)} - ${tx.desc}`;
+    ul.appendChild(li);
+  });
+}
 
-  function generatePaymentLink() {
-    let amount = parseFloat(document.getElementById("pos-amount").value);
-    if(!amount || amount <=0){ alert("Enter amount for link"); return; }
-    const item = document.getElementById("item").value || "Kollect Payment";
-    const paymentURL = `https://kollect.com/pay?amount=${amount}&item=${encodeURIComponent(item)}`;
-    document.getElementById("status").innerHTML = `📎 Payment link: ${paymentURL}`;
-    document.getElementById("qrcode").innerHTML = "";
-    new QRCode(document.getElementById("qrcode"), paymentURL);
-  }
-
+function fundWallet(){
+  let amount = parseFloat(document.getElementById("fund-amount").value);
+  if(!amount || amount <=0){ alert("Enter valid amount"); return; }
+  walletCurrency = document.getElementById("fund-currency").value;
+  walletBalance += amount * conversionRates[walletCurrency];
   updateWalletDisplay();
-</script>
+  addTransaction("Fund", amount, walletCurrency, "Wallet funding (simulated)");
+  document.getElementById("status").innerText = `✅ Wallet funded with ${walletCurrency} ${amount.toFixed(2)}`;
+}
 
+function simulatePOS(){
+  let amount = parseFloat(document.getElementById("pos-amount").value);
+  if(!amount || amount <=0){ alert("Enter valid amount"); return; }
+  const currency = document.getElementById("pos-currency").value;
+  const item = document.getElementById("item").value || "POS Payment";
+  addTransaction("POS Payment", amount, currency, item);
+  document.getElementById("status").innerText = `✅ Simulated payment of ${currency} ${amount.toFixed(2)} for "${item}"`;
+}
+
+function generatePaymentLink(){
+  let amount = parseFloat(document.getElementById("pos-amount").value);
+  if(!amount || amount<=0){ alert("Enter valid amount"); return; }
+  const item = document.getElementById("item").value || "Kollect Payment";
+  const paymentURL = `https://kollect.com/pay?amount=${amount}&item=${encodeURIComponent(item)}`;
+  document.getElementById("status").innerText = `📎 Payment link: ${paymentURL}`;
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), paymentURL);
+}
+
+function withdrawFromWallet(){
+  if(walletBalance <=0){ alert("Wallet empty!"); return; }
+  let amt = prompt(`Enter amount to withdraw in ${walletCurrency}:`, walletBalance);
+  amt = parseFloat(amt);
+  if(!amt || amt<=0 || amt>walletBalance){ alert("Invalid amount"); return; }
+  walletBalance -= amt;
+  updateWalletDisplay();
+  addTransaction("Withdraw", amt, walletCurrency, "Wallet withdrawal (simulated)");
+  document.getElementById("status").innerText = `💸 ${walletCurrency} ${amt.toFixed(2)} withdrawn!`;
+}
+
+updateWalletDisplay();
+</script>
 </body>
 </html>
