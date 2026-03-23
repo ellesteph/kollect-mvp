@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Kollect MVP - Interactive</title>
+  <script src="https://checkout.flutterwave.com/v3.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial; background:#f0f4f8; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; }
+    #main-container { background:white; padding:30px 40px; border-radius:15px; box-shadow:0 6px 20px rgba(0,0,0,0.1); display:flex; flex-direction:column; align-items:center; width:420px; }
+    #logo { width:150px; margin-bottom:25px; transition:transform 0.3s; }
+    #logo:hover { transform:scale(1.05); }
+    h2 { color:#2d3748; margin-bottom:15px; }
+    input[type=number], select, input[type=text] { padding:12px; font-size:16px; width:100%; border-radius:8px; border:1px solid #cbd5e0; margin-bottom:12px; box-sizing:border-box; }
+    button { padding:12px 20px; background-color:#4CAF50; color:white; border:none; font-size:16px; cursor:pointer; border-radius:8px; margin-top:5px; width:100%; transition:0.3s; }
+    button:hover { background-color:#45a049; }
+    #wallet { font-weight:bold; color:#2b6cb0; }
+    #status { margin-top:15px; padding:12px; background:#e2e8f0; border-radius:8px; width:100%; text-align:center; min-height:60px; transition:all 0.3s; }
+    #qrcode { margin-top:15px; }
+    .section-title { margin-top:20px; font-weight:bold; color:#2d3748; }
+  </style>
+</head>
+<body>
+
+<div id="main-container">
+
+  <!-- Kollect Logo -->
+  <img id="logo" src="kollect-logo.png" alt="Kollect Logo">
+
+  <h2>Kollect Virtual POS & Wallet</h2>
+
+  <!-- Wallet Display -->
+  <h3>Wallet Balance: <span id="wallet-currency">₦</span><span id="wallet">0.00</span></h3>
+
+  <!-- Fund Wallet Section -->
+  <p class="section-title">💰 Fund Your Wallet</p>
+  <input type="number" id="fund-amount" placeholder="Amount to fund" />
+  <select id="fund-currency">
+    <option value="NGN" selected>Naira (₦)</option>
+    <option value="GHS">Cedi (GH₵)</option>
+    <option value="RWF">Rwandan Franc (R₣)</option>
+  </select>
+  <button onclick="fundWallet()">Fund Wallet</button>
+
+  <!-- Virtual POS Section -->
+  <p class="section-title">💳 Virtual POS Payment</p>
+  <input type="number" id="pos-amount" placeholder="Amount to charge" />
+  <select id="pos-currency">
+    <option value="NGN" selected>Naira (₦)</option>
+    <option value="GHS">Cedi (GH₵)</option>
+    <option value="RWF">Rwandan Franc (R₣)</option>
+  </select>
+  <input type="text" id="item" placeholder="Item / Description (optional)" />
+  <button onclick="makePayment()">Charge Card / Bank / USSD</button>
+
+  <!-- Payment Link Section -->
+  <p class="section-title">🔗 Generate Payment Link / QR</p>
+  <button onclick="generatePaymentLink()">Generate Payment Link & QR</button>
+  <div id="qrcode"></div>
+
+  <!-- Withdraw -->
+  <p class="section-title">🏧 Withdraw From Wallet</p>
+  <button onclick="withdrawFromWallet()">Withdraw to Bank</button>
+
+  <!-- Status -->
+  <div id="status"></div>
+
+</div>
+
+<script>
+  // Wallet
+  let walletBalance = 0;
+  let walletCurrency = "NGN";
+  const conversionRates = { NGN:1, GHS:0.014, RWF:2.5 };
+
+  function updateWalletDisplay() {
+    const symbol = walletCurrency === "NGN" ? "₦" : walletCurrency==="GHS" ? "GH₵" : "R₣";
+    document.getElementById("wallet-currency").innerText = symbol;
+    document.getElementById("wallet").innerText = walletBalance.toFixed(2);
+  }
+
+  function fundWallet() {
+    let amount = parseFloat(document.getElementById("fund-amount").value);
+    if(!amount || amount <=0) { alert("Enter a valid amount"); return; }
+    walletCurrency = document.getElementById("fund-currency").value;
+    const converted = amount * conversionRates[walletCurrency];
+    walletBalance += converted;
+    updateWalletDisplay();
+    document.getElementById("status").innerHTML = `✅ Wallet funded with ${walletCurrency} ${converted.toFixed(2)}`;
+  }
+
+  function depositToWallet(amount, currency) {
+    walletCurrency = currency;
+    const convertedAmount = amount * conversionRates[currency];
+    walletBalance += convertedAmount;
+    updateWalletDisplay();
+    document.getElementById("status").innerHTML = `✅ Money added to wallet (${currency})`;
+  }
+
+  function withdrawFromWallet() {
+    if(walletBalance <= 0){ alert("Wallet empty!"); return; }
+    let withdrawAmount = prompt(`Enter amount to withdraw in ${walletCurrency}:`, walletBalance);
+    withdrawAmount = parseFloat(withdrawAmount);
+    if(!withdrawAmount || withdrawAmount <=0 || withdrawAmount > walletBalance){ alert("Invalid amount."); return; }
+    walletBalance -= withdrawAmount;
+    updateWalletDisplay();
+    document.getElementById("status").innerHTML = `💸 ${withdrawAmount} ${walletCurrency} withdrawn to bank!`;
+  }
+
+  function makePayment() {
+    let amount = parseFloat(document.getElementById("pos-amount").value);
+    if(!amount || amount <= 0) { alert("Enter a valid amount"); return; }
+    const currency = document.getElementById("pos-currency").value;
+
+    FlutterwaveCheckout({
+      public_key: "FLWPUBK-005ee3c126a79286e3d25ba753637e43-X", // Your Flutterwave public key
+      tx_ref: "kollect-" + Date.now(),
+      amount: amount,
+      currency: "NGN",
+      payment_options: "card, banktransfer, ussd",
+      customer: { email:"test@kollect.com", name:"Kollect User" },
+      callback: function(data){
+        document.getElementById("status").innerHTML = `
+          ✅ Payment Success! Amount: ₦${data.amount} 
+          <button onclick="depositToWallet(${data.amount},'${currency}')">Deposit to Wallet (${currency})</button>
+        `;
+        console.log(data);
+      },
+      customizations: { title:"Kollect Payment", description:"Virtual POS Payment" }
+    });
+  }
+
+  function generatePaymentLink() {
+    let amount = parseFloat(document.getElementById("pos-amount").value);
+    if(!amount || amount <=0){ alert("Enter amount for link"); return; }
+    const item = document.getElementById("item").value || "Kollect Payment";
+    const paymentURL = `https://kollect.com/pay?amount=${amount}&item=${encodeURIComponent(item)}`;
+    document.getElementById("status").innerHTML = `📎 Payment link: ${paymentURL}`;
+    document.getElementById("qrcode").innerHTML = "";
+    new QRCode(document.getElementById("qrcode"), paymentURL);
+  }
+
+  updateWalletDisplay();
+</script>
+
+</body>
+</html>
